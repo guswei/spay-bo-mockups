@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Decimal Fuzzing — BO Mockup</title>
+<style>
+  :root{
+    --ink:#0f172a; --sub:#64748b; --line:#e2e8f0; --bg:#f8fafc;
+    --brand:#2563eb; --brand-bg:#eff6ff; --green:#16a34a; --green-bg:#dcfce7;
+    --orange:#c2410c; --orange-bg:#fff7ed; --orange-line:#fed7aa;
+    --rd:#b45309; --rd-bg:#fffbeb; --rd-line:#fde68a;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"PingFang TC","Microsoft JhengHei",sans-serif;color:var(--ink);background:var(--bg);}
+  .topbar{background:#fff;border-bottom:1px solid var(--line);padding:14px 28px;display:flex;align-items:center;gap:22px;font-size:14px;color:var(--sub);}
+  .topbar b{color:var(--ink);}
+  .tab{background:none;border:0;padding:6px 2px;font-size:14px;color:var(--sub);cursor:pointer;border-bottom:2px solid transparent;}
+  .tab.on{color:var(--brand);border-color:var(--brand);font-weight:600;}
+  .wrap{max-width:1180px;margin:24px auto;padding:0 28px;}
+  h1{font-size:22px;margin:0 0 4px;}
+  .lede{color:var(--sub);font-size:14px;margin:0 0 18px;}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin-bottom:18px;}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;}
+  th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--sub);padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;}
+  td{padding:12px;border-bottom:1px solid var(--line);white-space:nowrap;}
+  .num{text-align:right;font-variant-numeric:tabular-nums;}
+  .new{background:var(--brand-bg);}
+  .amt{color:var(--green);font-weight:600;}
+  .pay{color:var(--brand);font-weight:600;}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;}
+  .s-ASSIGNED{background:#fef3c7;color:#92400e;} .s-COMPLETED{background:var(--green-bg);color:#166534;} .s-PENDING_REVIEW{background:#f3e8ff;color:#6b21a8;}
+  .on-badge{background:#dbeafe;color:#1d4ed8;} .cd-badge{background:#ffedd5;color:var(--orange);} .off{color:#94a3b8;}
+  .btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px;font-size:13px;cursor:pointer;}
+  .btn.primary{background:var(--ink);color:#fff;border-color:var(--ink);}
+  .btn.demo{background:#fffbeb;border:1px dashed #f59e0b;color:#b45309;}
+  .rd{background:var(--rd-bg);border:1px solid var(--rd-line);color:var(--rd);border-radius:10px;padding:10px 14px;font-size:13px;line-height:1.7;margin-bottom:14px;}
+  .rd b{color:#92400e;}
+  .mark{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#dc2626;color:#fff;font-size:11px;font-weight:700;margin-right:4px;vertical-align:1px;}
+  .backdrop{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:10;}
+  .backdrop.show{display:flex;}
+  .modal{background:#fff;border-radius:16px;width:520px;max-height:92vh;overflow:auto;}
+  .modal header{padding:20px 24px;border-bottom:1px solid var(--line);}
+  .modal header h3{margin:0;font-size:18px;} .modal header p{margin:2px 0 0;font-size:12px;color:var(--sub);}
+  .modal .body{padding:20px 24px;display:flex;flex-direction:column;gap:14px;}
+  .modal footer{padding:16px 24px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px;background:var(--bg);}
+  .box{border-radius:12px;padding:14px 16px;display:flex;justify-content:space-between;gap:14px;}
+  .box.blue{background:#eff6ff80;border:1px solid #dbeafe;} .box.orange{background:#fff7ed80;border:1px solid var(--orange-line);flex-direction:column;}
+  .box label{font-weight:700;font-size:14px;display:block;margin-bottom:2px;} .box span.d{font-size:12px;color:var(--sub);line-height:1.6;}
+  .switch{position:relative;width:44px;height:24px;flex-shrink:0;} .switch input{opacity:0;width:0;height:0;}
+  .switch i{position:absolute;inset:0;background:#cbd5e1;border-radius:999px;cursor:pointer;transition:.2s;}
+  .switch i:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;}
+  .switch input:checked+i{background:var(--brand);} .switch input:checked+i:before{transform:translateX(20px);}
+  .switch.or input:checked+i{background:#f97316;}
+  input[type=number],input[type=text],select,textarea{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;font-family:inherit;}
+  .err{color:#dc2626;font-size:13px;}
+  .row{display:flex;gap:10px;align-items:center;}
+  .info{background:var(--bg);border-radius:10px;padding:12px 14px;font-size:13px;display:flex;flex-direction:column;gap:6px;}
+  .info div{display:flex;justify-content:space-between;} .info span:first-child{color:var(--sub);}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <b>Decimal Fuzzing — BO Mockup</b>
+  <button class="tab on" data-tab="bank">Bank List</button>
+  <button class="tab" data-tab="deposit">Deposit List</button>
+</div>
+
+<div class="wrap" id="tab-bank">
+  <h1>Bank List</h1>
+  <p class="lede">User Management › Bank List</p>
+  <div class="rd">
+    <b>RD 註記</b><br>
+    <span class="mark">1</span>Decimal Fuzzing 開關看收款卡的銀行。Spay2、Spay3 共用同一個後台，也共用這一個開關。<br>
+    <span class="mark">2</span>開啟時，新建存款單的應付金額 = 申請金額 ±0.50，以 0.01 為單位，不等於申請金額。<br>
+    <span class="mark">3</span>Amount Cooldown 每家銀行各自設定，可開關，預設 30 分鐘，可填 1～1440 分鐘（含兩端）。<br>
+    其他欄位與動作沿用現有 Bank List，本頁只列出這次改動的部分。
+  </div>
+  <div class="card" style="padding:6px 8px;">
+    <table>
+      <thead><tr><th>Currency</th><th>Bank Code</th><th>Bank Name</th><th><span class="mark">1</span>Decimal Fuzzing</th><th><span class="mark">3</span>Cooldown</th><th>Action</th></tr></thead>
+      <tbody id="bank-rows"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="wrap" id="tab-deposit" style="display:none">
+  <h1>Deposit List</h1>
+  <p class="lede">Order Management › Deposit List</p>
+  <div class="rd">
+    <b>RD 註記</b><br>
+    <span class="mark">4</span>新增 Payable Amount 欄，放在 Amount 與 Actual Amount 之間。應付金額不等於申請金額時，數字用藍色。<br>
+    <span class="mark">5</span>實收金額等於應付金額時，存款單才算相符。ORD-FUZ-004 只付整數，不符，轉 PENDING_REVIEW。<br>
+    <span class="mark">6</span>Confirm、Approve 彈窗與 Export CSV 也加 Payable Amount。點各列的動作可看彈窗。<br>
+    其他欄位、篩選與動作沿用現有 Deposit List，本頁只列出這次改動的部分。
+  </div>
+  <div class="card" style="padding:6px 8px;">
+    <div class="row" style="justify-content:space-between;padding:10px 8px 6px;">
+      <button class="btn demo" id="sim-open">[DEMO] Simulate Deposit</button>
+      <button class="btn" id="csv"><span class="mark">6</span>Export CSV</button>
+    </div>
+    <table>
+      <thead><tr><th>Order No.</th><th>Bank</th><th>Receive Account No.</th><th class="num">Amount</th><th class="num new"><span class="mark">4</span>Payable Amount</th><th class="num">Actual Amount</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody id="dep-rows"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Edit Bank -->
+<div class="backdrop" id="bank-modal"><div class="modal">
+  <header><h3>Edit Bank</h3><p id="bm-title"></p></header>
+  <div class="body">
+    <div class="box blue">
+      <div><label><span class="mark">2</span>Decimal Fuzzing Mode</label>
+        <span class="d">Add a random offset of -0.50 to +0.50 to new deposit orders. The payable amount is never equal to the requested amount. The receiving card's bank controls this setting.</span></div>
+      <label class="switch"><input type="checkbox" id="bm-fuzz"><i></i></label>
+    </div>
+    <div class="box orange">
+      <div class="row" style="justify-content:space-between;align-items:flex-start;">
+        <div><label style="color:var(--orange)"><span class="mark">3</span>Amount Cooldown Time</label>
+          <span class="d" style="color:#ea580c">在訂單過期/取消後鎖定特定金額,避免重複對帳。所有銀行渠道統一適用。</span></div>
+        <label class="switch or"><input type="checkbox" id="bm-cd"><i></i></label>
+      </div>
+      <div class="row" id="bm-cd-row" style="margin-top:12px;"><input type="number" id="bm-cdmin" min="1" max="1440" style="width:120px"> <span class="d">mins (Recommended: 30 minutes)</span></div>
+    </div>
+    <div><label style="font-size:12px;font-weight:600;color:var(--sub)">Reason <span style="color:#dc2626">*</span></label>
+      <textarea id="bm-reason" rows="3" style="width:100%" placeholder="Required for audit"></textarea></div>
+    <div class="err" id="bm-err"></div>
+  </div>
+  <footer><button class="btn" data-close>Cancel</button><button class="btn primary" id="bm-save">Save Changes</button></footer>
+</div></div>
+
+<!-- Order modal (Confirm / Approve) -->
+<div class="backdrop" id="order-modal"><div class="modal">
+  <header><h3 id="om-title"></h3><p>Order details</p></header>
+  <div class="body"><div class="info" id="om-info"></div></div>
+  <footer><button class="btn" data-close>Close</button></footer>
+</div></div>
+
+<!-- Simulate -->
+<div class="backdrop" id="sim-modal"><div class="modal">
+  <header><h3>[DEMO] Simulate Deposit</h3><p>示意：依收款卡銀行的開關產生應付金額。Mockup 不模擬同卡金額占用與冷卻。</p></header>
+  <div class="body">
+    <div class="row"><span style="width:110px;font-size:13px">Receiving Bank</span><select id="sim-bank"></select></div>
+    <div class="row"><span style="width:110px;font-size:13px">Amount</span><input type="number" id="sim-amt" value="5000" min="1"></div>
+  </div>
+  <footer><button class="btn" data-close>Cancel</button><button class="btn primary" id="sim-go">Create</button></footer>
+</div></div>
+
+<script>
+const banks = [
+  { code:'KBANK', name:'Kasikornbank', fuzz:false, cd:false, cdMin:30 },
+  { code:'SCB', name:'Siam Commercial', fuzz:true, cd:true, cdMin:30 },
+  { code:'KTB', name:'Krungthai', fuzz:false, cd:false, cdMin:30 },
+  { code:'BBL', name:'Bangkok Bank', fuzz:true, cd:false, cdMin:30 },
+];
+const accountOf = { KBANK:'123-4-56789-0', SCB:'222-3-44444-5', KTB:'333-4-66666-7', BBL:'444-5-77777-8' };
+const orders = [
+  { no:'ORD-FUZ-001', bank:'SCB', amount:2000, payable:2000.37, actual:null, status:'ASSIGNED' },
+  { no:'ORD-FUZ-002', bank:'SCB', amount:1000, payable:999.62, actual:999.62, status:'COMPLETED' },
+  { no:'ORD-FUZ-003', bank:'SCB', amount:3000, payable:3000.08, actual:3000.08, status:'COMPLETED' },
+  { no:'ORD-FUZ-004', bank:'SCB', amount:3000, payable:3000.42, actual:3000.00, status:'PENDING_REVIEW' },
+  { no:'ORD-FUZ-005', bank:'KBANK', amount:1500, payable:1500, actual:1500, status:'COMPLETED' },
+];
+const fmt = n => n == null ? '-' : Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const $ = id => document.getElementById(id);
+let editing = null, seq = 6;
+
+function renderBanks(){
+  $('bank-rows').innerHTML = banks.map((b,i)=>`<tr><td>THB</td><td><b>${b.code}</b></td><td>${b.name}</td>
+    <td>${b.fuzz?'<span class="pill on-badge">ON</span>':'<span class="off">OFF</span>'}</td>
+    <td>${b.cd?`<span class="pill cd-badge">${b.cdMin}m</span>`:'<span class="off">OFF</span>'}</td>
+    <td><button class="btn" data-edit="${i}">Edit</button></td></tr>`).join('');
+}
+function renderOrders(){
+  $('dep-rows').innerHTML = orders.map((o,i)=>`<tr><td style="font-family:monospace">${o.no}</td><td>${o.bank}</td><td style="font-family:monospace">${accountOf[o.bank]}</td>
+    <td class="num amt">${fmt(o.amount)}</td><td class="num new ${o.payable!==o.amount?'pay':''}">${fmt(o.payable)}</td><td class="num">${fmt(o.actual)}</td>
+    <td><span class="pill s-${o.status}">${o.status}</span></td>
+    <td>${o.status==='ASSIGNED'?`<button class="btn" data-om="${i}">Confirm</button>`:o.status==='PENDING_REVIEW'?`<button class="btn" data-om="${i}">Approve</button>`:''}</td></tr>`).join('');
+}
+const open = id => $(id).classList.add('show');
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.backdrop').classList.remove('show'));
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));
+  $('tab-bank').style.display = t.dataset.tab==='bank'?'':'none';
+  $('tab-deposit').style.display = t.dataset.tab==='deposit'?'':'none';
+});
+document.addEventListener('click', e=>{
+  const ed = e.target.closest('[data-edit]');
+  if (ed){ editing = banks[ed.dataset.edit]; $('bm-title').textContent = `${editing.code} — ${editing.name}`;
+    $('bm-fuzz').checked = editing.fuzz; $('bm-cd').checked = editing.cd; $('bm-cdmin').value = editing.cdMin;
+    $('bm-reason').value=''; $('bm-err').textContent=''; $('bm-cd-row').style.display = editing.cd?'':'none'; open('bank-modal'); }
+  const om = e.target.closest('[data-om]');
+  if (om){ const o = orders[om.dataset.om]; $('om-title').textContent = o.status==='ASSIGNED'?'Confirm & Match Order':'Approve Review';
+    $('om-info').innerHTML = `<div><span>Order No.:</span><b>${o.no}</b></div><div><span>Amount:</span><span class="amt">${fmt(o.amount)}</span></div>
+      <div class="new" style="margin:0 -6px;padding:2px 6px;border-radius:6px"><span><span class="mark">6</span>Payable Amount:</span><span class="pay">${fmt(o.payable)}</span></div>
+      <div><span>Actual Amount:</span><span>${fmt(o.actual)}</span></div>`; open('order-modal'); }
+});
+$('bm-cd').onchange = () => $('bm-cd-row').style.display = $('bm-cd').checked?'':'none';
+$('bm-save').onclick = () => {
+  const min = Number($('bm-cdmin').value);
+  if (!$('bm-reason').value.trim()) return $('bm-err').textContent = 'Reason is required.';
+  if ($('bm-cd').checked && !(Number.isInteger(min) && min>=1 && min<=1440)) return $('bm-err').textContent = 'Enter a whole number from 1 to 1440.';
+  Object.assign(editing,{ fuzz:$('bm-fuzz').checked, cd:$('bm-cd').checked, cdMin: $('bm-cd').checked?min:editing.cdMin });
+  $('bank-modal').classList.remove('show'); renderBanks();
+};
+$('sim-open').onclick = () => { $('sim-bank').innerHTML = banks.map(b=>`<option>${b.code}</option>`).join(''); $('sim-bank').value='SCB'; open('sim-modal'); };
+$('sim-go').onclick = () => {
+  const bank = banks.find(b=>b.code===$('sim-bank').value), amount = Number($('sim-amt').value);
+  if (!(amount>0)) return;
+  let payable = amount;
+  if (bank.fuzz){ const cents=[...Array(101).keys()].map(i=>i-50).filter(i=>i!==0); payable = Math.round(amount*100 + cents[Math.floor(Math.random()*cents.length)])/100; }
+  orders.unshift({ no:`ORD-FUZ-${String(seq++).padStart(3,'0')}`, bank:bank.code, amount, payable, actual:null, status:'ASSIGNED' });
+  $('sim-modal').classList.remove('show'); renderOrders();
+};
+$('csv').onclick = () => {
+  const rows = [['Order No.','Bank','Amount','Payable Amount','Actual Amount','Status'], ...orders.map(o=>[o.no,o.bank,o.amount.toFixed(2),o.payable.toFixed(2),o.actual==null?'':o.actual.toFixed(2),o.status])];
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'}));
+  a.download = 'deposit_orders.csv'; a.click();
+};
+renderBanks(); renderOrders();
+</script>
+</body>
+</html>
